@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beat-O-Meter — Sub-Agent Scope</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f6f8; color: #1a1a2e; font-size: 14px; }
+  .w { max-width: 820px; margin: 0 auto; padding: 24px 20px; }
+
+  .hdr { background: #fff; border-radius: 10px; border: 1px solid #e0e4ec; padding: 16px 20px; margin-bottom: 14px; }
+  .badge { background: #e8f0fe; color: #1a73e8; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab { padding: 8px 16px; font-size: 13px; background: #fff; border: 1px solid #e0e4ec; border-radius: 8px; cursor: pointer; color: #5f6368; }
+  .tab:hover { background: #f0f4ff; }
+  .tab.on { background: #e8f0fe; color: #1a73e8; border-color: #c5d7f9; font-weight: 600; }
+  .sec { display: none; }
+  .sec.on { display: block; }
+
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .card { background: #fff; border: 1px solid #e0e4ec; border-radius: 10px; padding: 14px 16px; }
+  .clbl { font-size: 11px; font-weight: 700; color: #80868b; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
+  .card p { font-size: 13px; color: #444; line-height: 1.65; margin: 0; }
+
+  .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .mc { border-radius: 10px; padding: 14px 16px; border: 1px solid; }
+  .mc.m1 { background: #e8f0fe; border-color: #c5d7f9; }
+  .mc.m2 { background: #e8f5e9; border-color: #a8d5b5; }
+  .mt { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+  .mc.m1 .mt { color: #1a73e8; }
+  .mc.m2 .mt { color: #1b6b2e; }
+  .mc p { font-size: 12px; color: #444; line-height: 1.6; margin: 0; }
+
+  .frow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 0; }
+  .fn { background: #f0f4ff; border: 1px solid #c5d7f9; border-radius: 7px; padding: 7px 12px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .fn.w { border-color: #fbbc04; background: #fef9e7; color: #7a5a00; }
+  .fn.s { border-color: #34a853; background: #e8f5e9; color: #1b6b2e; font-size: 11px; padding: 4px 9px; }
+  .fa { color: #9aa0a6; }
+  .co { border-left: 3px solid #fbbc04; background: #fef9e7; border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 12px; color: #7a5a00; line-height: 1.55; margin-top: 10px; }
+
+  .ai { background: #fff; border: 1px solid #e0e4ec; border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .ai.m2 { border-color: #a8d5b5; }
+  .ah { display: flex; align-items: center; gap: 10px; padding: 13px 16px; cursor: pointer; }
+  .ah:hover { background: #f8f9ff; }
+  .ac { font-family: 'Consolas', monospace; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 6px; border: 1px solid; }
+  .ac.i { background: #e8f0fe; color: #1a73e8; border-color: #c5d7f9; }
+  .ac.wa { background: #fef9e7; color: #7a5a00; border-color: #fbbc04; }
+  .ac.su { background: #e8f5e9; color: #1b6b2e; border-color: #34a853; }
+  .ac.pu { background: #f1f0f8; color: #333; border-color: #ccc; }
+  .adesc { font-size: 12px; color: #5f6368; flex: 1; }
+  .ch { color: #9aa0a6; font-size: 13px; transition: transform 0.18s; display: inline-block; }
+  .ab { display: none; padding: 0 16px 16px; }
+  .ab.on { display: block; }
+  .iol { font-size: 11px; font-weight: 700; color: #80868b; letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 7px; }
+  .ioc { background: #f8f9fa; border-radius: 8px; padding: 10px 13px; }
+  .ioc ul { list-style: none; padding: 0; margin: 0; }
+  .ioc ul li { font-size: 12px; color: #444; padding: 2px 0; display: flex; gap: 7px; }
+  .ioc ul li::before { content: "–"; color: #9aa0a6; flex-shrink: 0; }
+
+  .layers { margin-top: 12px; }
+  .layer { display: flex; gap: 12px; background: #f8f9fa; border-radius: 8px; padding: 10px 13px; margin-bottom: 6px; }
+  .lnum { font-size: 11px; font-weight: 700; color: #1a73e8; min-width: 56px; flex-shrink: 0; }
+  .lbody h5 { font-size: 12px; font-weight: 700; color: #1a1a2e; margin-bottom: 3px; }
+  .lbody p { font-size: 11px; color: #5f6368; line-height: 1.55; margin: 0; }
+  .lbody code { font-family: 'Consolas', monospace; font-size: 11px; background: #fff; border: 1px solid #e0e4ec; padding: 1px 4px; border-radius: 3px; }
+  .lexist { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px; margin-left: 6px; background: #e8f5e9; color: #1b6b2e; }
+
+  .hc { display: flex; flex-direction: column; align-items: center; }
+  .hb { width: 100%; max-width: 360px; background: #fff; border: 1px solid #e0e4ec; border-radius: 10px; padding: 12px 16px; }
+  .hb.ib { border-color: #c5d7f9; border-width: 1.5px; }
+  .ht { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+  .ht.i { color: #1a73e8; }
+  .ht.s { color: #1b6b2e; }
+  .hs { font-size: 12px; color: #5f6368; line-height: 1.55; }
+  .ha { display: flex; flex-direction: column; align-items: center; padding: 4px 0; }
+  .hl { width: 1px; height: 14px; background: #ccc; }
+  .hh { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid #ccc; }
+  .hlbl { font-size: 10px; color: #9aa0a6; margin-top: 3px; font-style: italic; white-space: nowrap; }
+  .ptag { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; display: inline-block; margin-bottom: 5px; }
+  .p1 { background: #e8f0fe; color: #1a73e8; }
+  .p2 { background: #fef9e7; color: #7a5a00; }
+  .p3 { background: #f1f0f8; color: #5f5e8a; border: 1px solid #ddd; }
+
+  .sech { font-size: 11px; font-weight: 700; color: #80868b; letter-spacing: 0.5px; text-transform: uppercase; margin: 18px 0 10px; }
+  .gi { display: flex; gap: 12px; background: #fff; border: 1px solid #e0e4ec; border-radius: 10px; padding: 13px 15px; margin-bottom: 8px; }
+  .gd { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+  .gd.cr { background: #ea4335; }
+  .gd.hi { background: #fbbc04; }
+  .gd.en { background: #1a73e8; }
+  .gh { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+  .gp { font-size: 12px; color: #5f6368; line-height: 1.55; }
+  .gp code { font-family: 'Consolas', monospace; font-size: 11px; background: #f0f4ff; padding: 1px 4px; border-radius: 3px; }
+  .gpill { font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 20px; display: inline-block; margin-top: 5px; }
+  .pc { background: #fce8e6; color: #c5221f; }
+  .ph { background: #fef9e7; color: #7a5a00; }
+  .pe { background: #e8f0fe; color: #1557b0; }
+
+  .ri { display: flex; gap: 12px; background: #fff; border: 1px solid #e0e4ec; border-left: 3px solid #1a73e8; border-radius: 0 10px 10px 0; padding: 13px 15px; margin-bottom: 8px; }
+  .rn { font-size: 18px; font-weight: 700; color: #1a73e8; min-width: 22px; }
+  .rh { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+  .rp { font-size: 12px; color: #5f6368; line-height: 1.55; }
+  .rp code { font-family: 'Consolas', monospace; font-size: 11px; background: #f0f4ff; padding: 1px 4px; border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    .g2, .g3, .mode-row { grid-template-columns: 1fr; }
+    .tabs { gap: 3px; }
+    .tab { font-size: 12px; padding: 7px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="w">
+
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:3px">
+      <span style="font-size:18px;font-weight:700">Beat-O-Meter</span>
+      <span class="badge">Sub-Agent Scope</span>
+    </div>
+    <span style="font-size:12px;color:#5f6368">Outlet health classification → CPG-OS agent &nbsp;·&nbsp; Two operating modes &nbsp;·&nbsp; June 2026</span>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" onclick="T('ov',this)">Overview</div>
+    <div class="tab" onclick="T('ac',this)">Agent Actions</div>
+    <div class="tab" onclick="T('hld',this)">HLD Flow</div>
+    <div class="tab" onclick="T('gp',this)">Gaps &amp; Enhancements</div>
+    <div class="tab" onclick="T('gr',this)">Guardrails</div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div id="ov" class="sec on">
+    <div class="mode-row">
+      <div class="mc m1">
+        <div class="mt">Mode 1 — Direct execution</div>
+        <p>MO or CPG-OS has already diagnosed the gap and provides tags + KPI logic. Beat-O-Meter validates, saves, and executes. Fast path — no analysis needed.</p>
+      </div>
+      <div class="mc m2">
+        <div class="mt">Mode 2 — Analyze &amp; recommend</div>
+        <p>Beat-O-Meter receives company data, analyzes it autonomously, detects gaps using historical + statistical signals, translates them into KPI logic with reasoning, and returns a rule for human approval. Then executes.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="clbl">Current flow (all manual — no programmatic access)</div>
+      <div class="frow">
+        <div class="fn">CST + client<br><small style="font-weight:400;color:#80868b">define rule</small></div>
+        <div class="fa">→</div>
+        <div class="fn">FA dashboard<br><small style="font-weight:400;color:#80868b">configuration</small></div>
+        <div class="fa">→</div>
+        <div class="fn">database<br><small style="font-weight:400;color:#80868b">rule saved</small></div>
+        <div class="fa">→</div>
+        <div class="fn w">daily processor<br><small>tags applied</small></div>
+        <div class="fa">→</div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <div class="fn s">SR app (actionable)</div>
+          <div class="fn s">Analytics (insights)</div>
+          <div class="fn s">Reports</div>
+        </div>
+      </div>
+      <div class="co">Today: CST manually configures every rule. No API, no MCP, no programmatic interface. CPG-OS cannot call Beat-O-Meter. SR app gets tags but no gap reasoning. Analytics has no gap closure tracking.</div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="clbl">Downstream consumers</div>
+        <p style="margin-bottom:8px"><strong style="color:#1a1a2e">SR app</strong> — rep sees health band + gap reasoning: "Danger: OCI down 38% vs. last quarter — prioritise placing an order on this visit."</p>
+        <p><strong style="color:#1a1a2e">Analytics / admin</strong> — gap closure rate: what % of flagged outlets moved out of Danger since the rule was applied. Did the intervention work?</p>
+      </div>
+      <div class="card">
+        <div class="clbl">Capacity tier: M (async)</div>
+        <p>Rule saves immediately but tags apply overnight via the daily processor. Mode 2 adds KPI aggregation + LLM calls — minutes of async processing. <strong>Tier M</strong>, not Tier S. CPG-OS receives a callback, not a real-time response.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIONS -->
+  <div id="ac" class="sec">
+    <p style="font-size:12px;color:#5f6368;margin-bottom:14px">Click each action to expand. Mode 2 action listed first.</p>
+
+    <div class="ai m2">
+      <div class="ah" onclick="A('a0',this)">
+        <span class="ac su">analyze_and_recommend</span>
+        <span class="adesc">Mode 2 — analyze company data, detect gaps, recommend KPI logic + reasoning</span>
+        <span class="ch" id="a0c">▼</span>
+      </div>
+      <div class="ab" id="a0">
+        <div class="g3">
+          <div class="ioc"><div class="iol" style="color:#1b6b2e">Receives</div><ul><li>company_id (tenant)</li><li>date_range (historical window)</li><li>Optional: focus_area (beat / territory)</li></ul></div>
+          <div class="ioc"><div class="iol">4 internal layers</div><ul><li>Aggregate all 15 KPIs company-wide</li><li>Detect gaps: historical + statistical signals</li><li>LLM reasons over findings + KPI registry</li><li>Package rule proposal with reasoning</li></ul></div>
+          <div class="ioc"><div class="iol" style="color:#1b6b2e">Returns</div><ul><li>status: pending_approval</li><li>gap_findings[] with severity</li><li>proposed_rule (tags + conditions)</li><li>reasoning per KPI choice</li><li>Human approves → configure_rule fires</li></ul></div>
+        </div>
+        <div class="layers">
+          <div class="layer"><div class="lnum">Layer 1</div><div class="lbody"><h5>KPI aggregation <code>kpi_aggregator.py</code></h5><p>Runs all 15 KPIs across every outlet. Aggregates to beat / territory / region level. Outputs per-KPI distribution: mean, std dev, p25, p75 per geography.</p></div></div>
+          <div class="layer"><div class="lnum">Layer 2</div><div class="lbody"><h5>Gap detection <code>gap_detector.py</code></h5><p>Two signals — a gap is confirmed when both agree. <strong>Historical</strong>: KPI dropped &gt;10% vs. same period last quarter/year. <strong>Statistical</strong>: territory is &gt;1.5 SD below company mean. Combined into a gap severity score.</p></div></div>
+          <div class="layer"><div class="lnum">Layer 3</div><div class="lbody"><h5>Causal reasoning — Groq LLM <span class="lexist">Groq exists ✓</span></h5><p>Extends existing Groq integration in <code>conflict_checker.py</code>. Sends gap findings + full KPI registry with descriptions. LLM outputs: which KPI to track, what threshold and window, and why this KPI over alternatives.</p></div></div>
+          <div class="layer"><div class="lnum">Layer 4</div><div class="lbody"><h5>Rule proposal packaging</h5><p>Assembles LLM output into a fully-formed rule. Conflict-checks it. Attaches gap reasoning to each tag so it flows to SR app. Returns <code>pending_approval</code> — nothing executes until human approves.</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai">
+      <div class="ah" onclick="A('a1',this)">
+        <span class="ac i">configure_rule</span>
+        <span class="adesc">Mode 1 — create or update a tagging rule from MO-provided config</span>
+        <span class="ch" id="a1c">▼</span>
+      </div>
+      <div class="ab" id="a1">
+        <div class="g3">
+          <div class="ioc"><div class="iol" style="color:#1a73e8">Receives</div><ul><li>Company ID (tenant)</li><li>Scope: company-wide or geo hierarchy IDs</li><li>Frequency (days between refreshes)</li><li>Tags: name · color · health band · seq</li><li>Conditions: KPI · window · operator · threshold</li></ul></div>
+          <div class="ioc"><div class="iol">Does</div><ul><li>Validates rule for conflicts</li><li>Saves to production DB</li><li>Daily processor applies tags overnight</li></ul></div>
+          <div class="ioc"><div class="iol" style="color:#1b6b2e">Returns</div><ul><li>Phase 1: rule_saved (immediate)</li><li>Phase 2: callback with outlet count + health band split</li><li>Gap reasoning attached to each tag → flows to SR app</li></ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai">
+      <div class="ah" onclick="A('a2',this)">
+        <span class="ac wa">validate_rule</span>
+        <span class="adesc">Check a rule is conflict-free before applying — blocks bad rules from going live</span>
+        <span class="ch" id="a2c">▼</span>
+      </div>
+      <div class="ab" id="a2">
+        <div class="g3">
+          <div class="ioc"><div class="iol" style="color:#7a5a00">Receives</div><ul><li>Full tag set (same format as configure_rule)</li><li>Can be called standalone before configure</li></ul></div>
+          <div class="ioc"><div class="iol">Does</div><ul><li>Conflict detection on every tag pair</li><li>Same KPI → math engine (instant)</li><li>Cross KPI → Groq LLM (cached)</li></ul></div>
+          <div class="ioc"><div class="iol" style="color:#1b6b2e">Returns</div><ul><li>valid: true / false</li><li>Conflict list with type + fix options</li><li>Warnings for overshadows</li></ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai">
+      <div class="ah" onclick="A('a3',this)">
+        <span class="ac pu">get_health_output</span>
+        <span class="adesc">Return structured outlet health data with gap reasoning to CPG-OS or analytics</span>
+        <span class="ch" id="a3c">▼</span>
+      </div>
+      <div class="ab" id="a3">
+        <div class="g3">
+          <div class="ioc"><div class="iol">Receives</div><ul><li>company_id</li><li>Optional: beat_id, date range</li></ul></div>
+          <div class="ioc"><div class="iol">Does</div><ul><li>Reads tag data from DB post-execution</li><li>Aggregates by health band</li><li>Computes gap closure rate</li></ul></div>
+          <div class="ioc"><div class="iol" style="color:#1b6b2e">Returns</div><ul><li>Outlet counts per health band</li><li>Gap closure rate over time</li><li>Rep-level breakdown</li><li>Gap reasoning per outlet (for SR app)</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HLD -->
+  <div id="hld" class="sec">
+    <div class="g2" style="align-items:start">
+      <div>
+        <p style="font-size:11px;font-weight:700;color:#80868b;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px">Mode 1 — Direct</p>
+        <div class="hc">
+          <div class="hb ib"><div class="ht i">MO / CPG-OS</div><div class="hs">Has the diagnosis. Provides tags + KPI logic.</div></div>
+          <div class="ha"><div class="hl"></div><div class="hh"></div><div class="hlbl">ActionRequest · Idempotency-Key</div></div>
+          <div class="hb"><div class="ptag p1">immediate</div><div class="ht">validate + save</div><div class="hs">Conflict check → save to DB → rule_saved returned</div></div>
+          <div class="ha"><div class="hl"></div><div class="hh"></div><div class="hlbl">overnight processor</div></div>
+          <div class="hb"><div class="ptag p2">next day</div><div class="ht">tags applied</div><div class="hs">Processor runs → callback to MO with outlet count + band split</div></div>
+          <div class="ha"><div class="hl"></div><div class="hh"></div></div>
+          <div class="hb" style="border-color:#a8d5b5"><div class="ht s">SR app + analytics</div><div class="hs">Reps see health bands. Managers see distribution.</div></div>
+        </div>
+      </div>
+      <div>
+        <p style="font-size:11px;font-weight:700;color:#80868b;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px">Mode 2 — Analyze &amp; Recommend</p>
+        <div class="hc">
+          <div class="hb ib"><div class="ht i">MO / CPG-OS or standalone</div><div class="hs">Passes company_id + date range. No rule config needed.</div></div>
+          <div class="ha"><div class="hl"></div><div class="hh"></div><div class="hlbl">analyze_and_recommend</div></div>
+          <div class="hb"><div class="ptag p3">async — minutes</div><div class="ht">4-layer analysis</div><div class="hs">Aggregate KPIs → detect gaps → LLM reasons → build proposal</div></div>
+          <div class="ha"><div class="hl"></div><div class="hh"></div><div class="hlbl">pending_approval response</div></div>
+          <div class="hb"><div class="ptag p1">human step</div><div class="ht">review &amp; approve</div><div class="hs">Gap findings + proposed rule + KPI reasoning. Can modify before approving.</div></div>
+          <div class="ha"><div class="hl"></div><div class="hh"></div><div class="hlbl">approval → configure_rule</div></div>
+          <div class="hb"><div class="ptag p2">next day</div><div class="ht">tags applied</div><div class="hs">Same execution path as Mode 1. Processor runs overnight.</div></div>
+          <div class="ha"><div class="hl"></div><div class="hh"></div></div>
+          <div class="hb" style="border-color:#a8d5b5"><div class="ht s">SR app + analytics</div><div class="hs">Reps see health band + gap reasoning. Analytics shows gap closure rate over time.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAPS -->
+  <div id="gp" class="sec">
+    <div class="sech">Product enhancements (PM owns)</div>
+    <div class="gi"><div class="gd cr"></div><div><div class="gh">Conflict detection on rule save</div><div class="gp">Bad rules save silently today. The math + LLM engine (in this prototype) must be integrated into the production save flow.</div><span class="gpill pc">Critical</span></div></div>
+    <div class="gi"><div class="gd cr"></div><div><div class="gh">Machine-readable health output API</div><div class="gp">CPG-OS needs structured JSON — outlet counts, distribution, gap closure rate — not a UI screen or PDF.</div><span class="gpill pc">Critical</span></div></div>
+    <div class="gi"><div class="gd cr"></div><div><div class="gh">analyze_and_recommend — KPI aggregation + gap detection</div><div class="gp">New capability. Needs <code>kpi_aggregator.py</code> (all 15 KPIs company-wide) and <code>gap_detector.py</code> (historical decline + statistical outliers). Neither exists today.</div><span class="gpill pc">Critical for Mode 2</span></div></div>
+    <div class="gi"><div class="gd hi"></div><div><div class="gh">Processor callback</div><div class="gp">Processor applies tags but notifies nobody. Must fire a callback to whoever triggered the rule when execution is complete.</div><span class="gpill ph">High</span></div></div>
+    <div class="gi"><div class="gd hi"></div><div><div class="gh">Gap reasoning string on each tag</div><div class="gp">Tags need to carry the "why" forward so the SR app can show reps an actionable reason, not just a color band.</div><span class="gpill ph">High</span></div></div>
+    <div class="gi"><div class="gd hi"></div><div><div class="gh">Gap closure tracking in analytics</div><div class="gp">Impact dashboard needs a new metric: % of originally-flagged outlets that moved out of Danger after rule was applied.</div><span class="gpill ph">High</span></div></div>
+
+    <div class="sech">Engineering requirements (guardrails doc — non-negotiable)</div>
+    <div class="gi"><div class="gd en"></div><div><div class="gh">Flask → FastAPI migration</div><div class="gp">Flask is explicitly forbidden. Must migrate before any agent contract can be added.</div><span class="gpill pe">Engineering</span></div></div>
+    <div class="gi"><div class="gd en"></div><div><div class="gh">Normalized /v1/runs contract + agent manifest</div><div class="gp"><code>POST /v1/runs</code>, <code>GET /v1/runs/{id}</code>, <code>GET /.well-known/agent.json</code> — standard CPG-OS contract.</div><span class="gpill pe">Engineering</span></div></div>
+    <div class="gi"><div class="gd en"></div><div><div class="gh">MCP surface — 6 standard tools</div><div class="gp"><code>agent.run</code> · <code>agent.get_run</code> · <code>agent.describe</code> · <code>agent.list_runs</code> · <code>agent.cancel_run</code> · <code>agent.simulate</code></div><span class="gpill pe">Engineering</span></div></div>
+    <div class="gi"><div class="gd en"></div><div><div class="gh">Multi-tenant data access</div><div class="gp">Current <code>db_data.py</code> is hardcoded to one company. Mode 2 requires parameterised <code>company_id</code> across all queries.</div><span class="gpill pe">Engineering — Mode 2 blocker</span></div></div>
+    <div class="gi"><div class="gd en"></div><div><div class="gh">Azure SQL · Azure Key Vault · AKS deployment</div><div class="gp">Run storage → Azure SQL. Secrets → Key Vault. Deployment needs Helm + AKS. Current .env is a production security violation.</div><span class="gpill pe">Engineering</span></div></div>
+  </div>
+
+  <!-- GUARDRAILS -->
+  <div id="gr" class="sec">
+    <div class="ri"><div class="rn">1</div><div><div class="rh">Every agent ships CLI + API + UI + MCP from day one</div><div class="rp">No "we'll add MCP later." Same business logic accessible through all four surfaces.</div></div></div>
+    <div class="ri"><div class="rn">2</div><div><div class="rh">One core, four thin adapters</div><div class="rp">Business logic only in the application layer. API, MCP, CLI, UI are translators — zero business logic.</div></div></div>
+    <div class="ri"><div class="rn">3</div><div><div class="rh">Normalized contract — same shape for every agent</div><div class="rp">CPG-OS uses the same <code>ActionRequest</code> envelope for every agent. <code>RunResult</code> shape is fixed. MCP tool names are fixed.</div></div></div>
+    <div class="ri"><div class="rn">4</div><div><div class="rh">Idempotency is mandatory</div><div class="rp">Every <code>POST /v1/runs</code> must accept an <code>Idempotency-Key</code>. Duplicates return stored result — no re-execution.</div></div></div>
+    <div class="ri"><div class="rn">5</div><div><div class="rh">Declare an honest capacity tier (S / M / L)</div><div class="rp">Beat-O-Meter is Tier M — async worker due to daily processor + Mode 2 compute. <code>load_tested_to_rps</code> must be a real number before prod.</div></div></div>
+    <div class="ri"><div class="rn">6</div><div><div class="rh">Forbidden tech — no exceptions</div><div class="rp">Flask forbidden → FastAPI. No MongoDB, Kafka, Firebase. Azure SQL + ClickHouse + Azure Queue only. <code>.env</code> secrets = production violation.</div></div></div>
+    <div class="ri"><div class="rn">7</div><div><div class="rh">Integration tests + load test gate</div><div class="rp">Testcontainers for SQL + ClickHouse. Every action needs an integration test. No prod without passing load test at Tier M threshold.</div></div></div>
+  </div>
+
+</div>
+<script>
+  function T(id, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+    document.querySelectorAll('.sec').forEach(s => s.classList.remove('on'));
+    el.classList.add('on');
+    document.getElementById(id).classList.add('on');
+  }
+  function A(id, hd) {
+    const b = document.getElementById(id), c = document.getElementById(id+'c'), o = b.classList.contains('on');
+    b.classList.toggle('on', !o);
+    if (c) c.style.transform = o ? '' : 'rotate(180deg)';
+  }
+</script>
+</body>
+</html>
